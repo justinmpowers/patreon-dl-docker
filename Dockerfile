@@ -5,10 +5,10 @@ FROM denoland/deno:bin-2.9.8 AS deno-bin
 
 FROM curlimages/curl:8.23.0 AS supercronic-fetch
 ARG TARGETARCH
-ARG SUPERCRONIC_VERSION=0.2.51
-# Checksums from https://github.com/aptible/supercronic/releases/tag/v0.2.51
-ARG SUPERCRONIC_SHA256_AMD64=cc232108374e8e2b537045f2d5eaa1229f619db314c3ba6a14d38b35dc0aa123
-ARG SUPERCRONIC_SHA256_ARM64=4ae22576a78223d8ccdf5f3b3660a5cbb5288416bf0ca96afc4a36d195932b94
+ARG SUPERCRONIC_VERSION=0.2.52
+# Checksums from https://github.com/aptible/supercronic/releases/tag/v0.2.52
+ARG SUPERCRONIC_SHA256_AMD64=e618162b8c48b42027460defcfebf68349011c99c65e263a9965623a035be48f
+ARG SUPERCRONIC_SHA256_ARM64=24b5a952bd025cb4d49f900b9c68e3d7c525e155296b08457cb9bc6514be2a1d
 WORKDIR /tmp
 # sha256sum is the last stage of the pipe, so its exit code propagates without
 # pipefail (this image's ash shell doesn't need bash for that).
@@ -23,7 +23,7 @@ RUN curl -fsSLO "https://github.com/aptible/supercronic/releases/download/v${SUP
  && mv "supercronic-linux-${TARGETARCH}" supercronic
 
 # ---- Final image ----
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 
 # Debian stable only receives security fixes, so packages are intentionally left
 # unpinned: exact version pins disappear from the mirrors after each point
@@ -48,7 +48,8 @@ COPY --chmod=755 docker-entrypoint.sh run-download-batch.sh /usr/local/bin/
 # typical single-user Linux host, so a bind-mounted ./data needs no chown. /data is
 # pre-created with that owner so named/anonymous volumes start out writable too.
 RUN mkdir /data && chown node:node /data
-USER node
+# Numeric so runtimes (e.g. Kubernetes runAsNonRoot) can verify it isn't root.
+USER 1000:1000
 WORKDIR /app
 VOLUME ["/data"]
 EXPOSE 3000
