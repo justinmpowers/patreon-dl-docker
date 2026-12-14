@@ -3,7 +3,7 @@
 # ---- Pinned third-party binaries ----
 FROM denoland/deno:bin-2.9.8 AS deno-bin
 
-FROM curlimages/curl:8.23.0 AS supercronic-fetch
+FROM curlimages/curl:8.24.0 AS supercronic-fetch
 ARG TARGETARCH
 ARG SUPERCRONIC_VERSION=0.2.52
 # Checksums from https://github.com/aptible/supercronic/releases/tag/v0.2.52
