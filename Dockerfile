@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Pinned third-party binaries ----
-FROM denoland/deno:bin-2.9.8 AS deno-bin
+FROM denoland/deno:bin-2.9.9 AS deno-bin
 
 FROM curlimages/curl:8.23.0 AS supercronic-fetch
 ARG TARGETARCH
