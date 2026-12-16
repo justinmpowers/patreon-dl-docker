@@ -4,8 +4,8 @@
 # example config:
 #   https://github.com/patrickkfkan/patreon-dl/blob/master/example.conf
 #
-# Note: the output directory is always /data inside the container (./data on
-# your machine), so out.dir is ignored.
+# Note: the output directory is always /data inside the container (DOWNLOAD_DIR
+# in .env on your machine, ./data by default), so out.dir is ignored.
 
 [downloader]
 # Creator page(s) to download. Separate multiple URLs with commas:

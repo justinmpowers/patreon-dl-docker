@@ -19,14 +19,14 @@ services:
       TZ: ${TZ:-UTC}
     volumes:
       - type: bind
-        source: ./main.conf
+        source: ${CONFIG_PATH:-./main.conf}
         target: /config/main.conf
         read_only: true
         bind:
           # Fail clearly if main.conf is missing instead of creating an empty
           # directory in its place.
           create_host_path: false
-      - ./data:/data
+      - ${DOWNLOAD_DIR:-./data}:/data
 
   patreon-dl-server:
     <<: *patreon-dl
@@ -36,7 +36,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TZ: ${TZ:-UTC}
     volumes:
-      - ./data:/data
+      - ${DOWNLOAD_DIR:-./data}:/data
     ports:
       # The web UI has no login, so it only listens on localhost unless
       # SERVER_BIND is changed in .env.
