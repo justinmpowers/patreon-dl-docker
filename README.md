@@ -58,6 +58,8 @@ There are screenshots on the [patreon-dl wiki](https://github.com/patrickkfkan/p
 | `CRON_SCHEDULE` | `0 12 * * *` | When downloads run ([cron format](https://crontab.guru/)). Default: daily at noon. |
 | `TZ` | `UTC` | Timezone for the schedule, e.g. `America/New_York`. |
 | `RUN_ON_START` | `1` | Run a download as soon as the container starts (`0` to wait for the schedule). |
+| `CONFIG_PATH` | `./main.conf` | Your `main.conf` on this machine. See [Config and downloads in separate places](#config-and-downloads-in-separate-places). |
+| `DOWNLOAD_DIR` | `./data` | Folder for downloads, patreon-dl's database and logs. |
 | `SERVER_PORT` | `3900` | Host port for the web UI. |
 | `SERVER_BIND` | `127.0.0.1` | Interface the web UI listens on. See [Web UI access](#web-ui-access). |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` or `none`. |
@@ -84,7 +86,18 @@ attachments.by.filename = !*.zip
 posts.published.after = 2025-01-01
 ```
 
-Downloads, logs and patreon-dl's database are written to `./data`. After editing `main.conf`, run `docker compose restart patreon-dl-download`.
+Downloads, logs and patreon-dl's database are written to `./data` (or `DOWNLOAD_DIR`). After editing `main.conf`, run `docker compose restart patreon-dl-download`.
+
+### Config and downloads in separate places
+
+By default both live in this folder. To keep the config in one place and the downloads in another (for example config on local disk and downloads on a NAS share), set absolute paths in `.env`:
+
+```bash
+CONFIG_PATH=/srv/appdata/patreon-dl/main.conf
+DOWNLOAD_DIR=/mnt/media/patreon
+```
+
+Create the download folder first and give it to uid 1000 (`sudo mkdir -p /mnt/media/patreon && sudo chown 1000:1000 /mnt/media/patreon`), then run `docker compose up -d`. To keep what you've already downloaded, stop the containers and move the contents of `./data`, including the hidden `.patreon-dl` folder, into the new location before starting them again.
 
 ## Everyday commands
 
@@ -127,15 +140,17 @@ docker compose build --build-arg PATREON_DL_VERSION=3.9.0
 
 ## Troubleshooting
 
-**`/data is not writable by uid 1000`**: Docker created `./data` as root, or your user's ID isn't 1000 (check with `id -u`). Fix it with `sudo chown -R 1000:1000 ./data`.
+**`/data is not writable by uid 1000`**: Docker created the download folder (`./data` or `DOWNLOAD_DIR`) as root, or your user's ID isn't 1000 (check with `id -u`). Fix it with `sudo chown -R 1000:1000 ./data` (or your `DOWNLOAD_DIR`).
 
-**`Config file not found` or `main.conf` is a directory**: an earlier run started before `main.conf` existed. Run `rmdir main.conf && cp main.conf.example main.conf`, then fill it in again.
+**`Config file not found` or `main.conf` is a directory**: an earlier run started before `main.conf` existed. Run `rmdir main.conf && cp main.conf.example main.conf`, then fill it in again. If you set `CONFIG_PATH`, check the file exists at that path.
+
+**`bind source path does not exist`**: the file at `CONFIG_PATH` doesn't exist. Copy `main.conf.example` there.
 
 **Web UI doesn't load and its log says `Waiting for the first download`**: the UI needs the database the downloader creates when it first runs. Check `docker compose logs patreon-dl-download`. With `RUN_ON_START=0`, the UI waits for the first scheduled run.
 
 **Patron-only posts are skipped or saved as locked**: the cookie is missing, incomplete or expired. Copy a fresh one (see [above](#getting-your-patreon-cookie)).
 
-**Permission denied on Fedora/RHEL (SELinux) or with Podman**: add `:z` to each volume (`./data:/data:z`, and `bind: {selinux: z}` on the `main.conf` mount). With rootless Podman, also add `userns_mode: keep-id` to both services.
+**Permission denied on Fedora/RHEL (SELinux) or with Podman**: add `:z` to each volume (`${DOWNLOAD_DIR:-./data}:/data:z`, and `bind: {selinux: z}` on the `main.conf` mount). With rootless Podman, also add `userns_mode: keep-id` to both services.
 
 ## Advanced: container modes
 
@@ -153,7 +168,7 @@ Paths can be overridden with `CONFIG_FILE` (default `/config/main.conf`) and `DA
 ## Security notes
 
 - `main.conf` holds your session cookie. It is git-ignored, excluded from the Docker build context, and mounted read-only into the downloader only.
-- The containers mount only `./data` (plus `main.conf` for the downloader), so the web UI can't serve your config or anything else on the host.
+- The containers mount only the download folder (plus `main.conf` for the downloader), so the web UI can't serve your config or anything else on the host.
 - Everything runs as the non-root `node` user (uid 1000). The supercronic binary is checksum-verified, and Deno sandboxes patreon-dl's YouTube downloader.
 - The published image is rebuilt weekly to pick up Debian security updates.
 

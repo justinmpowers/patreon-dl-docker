@@ -27,12 +27,13 @@ require_config() {
   fi
 }
 
-# A ./data that didn't exist before the first `docker compose up` gets created
-# by Docker as root, which this non-root container can't write to.
+# A download folder that didn't exist before the first `docker compose up` gets
+# created by Docker as root, which this non-root container can't write to.
 require_writable_data() {
   if [ ! -w "$DATA_DIR" ]; then
     echo "$DATA_DIR is not writable by uid $(id -u)." >&2
-    echo "Fix it on the host with: sudo chown -R $(id -u):$(id -g) ./data" >&2
+    echo "Fix it on the host with: sudo chown -R $(id -u):$(id -g) <download folder>" >&2
+    echo "(the DOWNLOAD_DIR folder in .env, ./data by default)" >&2
     exit 1
   fi
 }
